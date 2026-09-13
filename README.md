@@ -345,12 +345,25 @@ question ──► embed ──► similarity search ◄────────
     Enter/Shift+Enter to step through matches, which scroll into view as they become active.
   - **Review Queue page** — the `human_review`/`escalate` backlog with its per-document step
     timeline, split out from the Classification table.
+  - **Reopen a review decision** (admin only) — a reviewer who files a document under the wrong
+    label used to have no way back: the decision endpoint refuses a second decision, and the
+    document is already filed and indexed. `POST /classification/{job_id}/reopen` returns it to
+    the queue, gated on `allowed_users.is_admin` and requiring a written reason that lands in
+    the audit log. The label is deliberately *not* reverted — records predating
+    `original_label` have no machine prediction to revert to, so the operation would otherwise
+    behave differently depending on when the record was created.
+  - **PDF first/last page** — `« First` and `Last »` beside Prev/Next, shown only on
+    multi-page documents. Signature pages are usually last, and stepping there one page at a
+    time was the common case.
   - **Job control** — queued or failed jobs can be discarded from the Processing page
     (`DELETE /pipeline/jobs/{job_id}`); jobs mid-flight are refused.
   - **Page-scoped model warmup** — navigating to Processing or Classification calls
     `POST /pipeline/warmup` (releasing the chat GGUF), and opening Chat calls
     `POST /knowledge/chat/warmup` (releasing the pipeline's models first). Both no-op while a
     job is running.
+  - **Metrics page** (`/metrics`) — strict vs. safeguarded accuracy, per-category
+    precision/recall/F1, a confusion matrix, and the list of wrong labels that reached
+    storage without review. Served by `GET /classification/metrics`.
   - **Light/dark theme toggle** and a reworked collapsible sidebar with Google profile pictures.
 
 ## Build Status
@@ -359,6 +372,36 @@ Stage 1–4 status, task tables, and PR links are summarized in the [Stages](#st
 table above. Full per-task detail: [`tasks/todo.md`](tasks/todo.md) (Stage 1) ·
 [`tasks/todo_stage2.md`](tasks/todo_stage2.md) · [`tasks/todo_stage3.md`](tasks/todo_stage3.md) ·
 [`tasks/todo_stage4.md`](tasks/todo_stage4.md).
+
+## CI and releases
+
+`.github/workflows/lint_and_test.yml` runs on every push and pull request to `main`, in
+three jobs split by install cost — a style error surfaces in under a minute rather than
+behind a multi-gigabyte torch download:
+
+| Job | Runs |
+|---|---|
+| `lint` | `poe lint`, `poe typecheck` |
+| `frontend` | `npm test`, `npm run build` |
+| `test` | `poe coverage`, SonarCloud scan, `poe check-coverage` |
+
+**Coverage floor is 90%** (`poe check-coverage`), currently at 96%. It is deliberately not
+part of `poe check`: a local build should not fail on a threshold, and `poe coverage`
+already prints the number. `[tool.coverage.run]` omits what the suite cannot reach — the
+alembic migrations (each has its own end-to-end test), process entry points, and the
+matplotlib chart script.
+
+**Releases are cut from commit messages.** `.github/workflows/publish.yml` runs after a
+successful CI run on `main`: it computes the next version with python-semantic-release,
+tags it, extracts that version's `CHANGELOG.md` section, and attaches the built wheel and
+sdist to a GitHub release. Only `feat:`, `fix:` and `chore:` affect the version —
+`docs:` and `refactor:` commits are recorded but do not bump it.
+
+**There is no deployment**, and that is a decision rather than an omission. Classiflow
+needs a GPU for llama.cpp, BETO and the embedder; no free tier provides one, and a GPU
+instance is a recurring cost the project has chosen not to carry. A GitHub release
+publishes the distribution so anyone with their own hardware can install it. Rationale:
+[`docs/superpowers/specs/2026-09-07-ci-release-sonarqube-design.md`](docs/superpowers/specs/2026-09-07-ci-release-sonarqube-design.md).
 
 ## Key Technical Decisions
 
