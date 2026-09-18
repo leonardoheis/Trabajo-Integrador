@@ -150,7 +150,7 @@ max-args = 11
 # Mirrors [tool.pylint.design] max-public-methods below -- _Settings (settings.py)
 # gets one read-only property per config field by design; each new Settings.* value
 # legitimately adds one property, not unrelated behavior accumulating on one class.
-max-public-methods = 34
+max-public-methods = 36
 
 [tool.ruff.format]
 # Set Ruff to imitate Black
@@ -318,7 +318,7 @@ max-parents = 7
 # _Settings gets one read-only property per config field (slm_max_tokens, slm_n_ctx,
 # ...) by design -- each new Settings.* field legitimately adds one, this isn't
 # accumulating unrelated behavior on one class.
-max-public-methods = 34
+max-public-methods = 36
 max-returns = 6
 max-statements = 50
 

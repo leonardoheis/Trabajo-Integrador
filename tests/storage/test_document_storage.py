@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import anyio
+import pytest
 
 from classiflow.storage.document_storage import LocalDiskStorage
 
@@ -20,6 +21,15 @@ class TestLocalDiskStorageSaveStaged:
 
         staged_path = await storage.save_staged("job-2", "doc.pdf", b"content")
 
+        assert await anyio.Path(staged_path).exists()
+
+    async def test_strips_traversal_sequences_from_filename(self, tmp_path: Path) -> None:
+        storage = LocalDiskStorage(root=str(tmp_path))
+
+        staged_path = await storage.save_staged("job-traversal", "../../../etc/passwd", b"content")
+
+        expected = tmp_path / "staging" / "job-traversal_passwd"
+        assert staged_path == str(expected)
         assert await anyio.Path(staged_path).exists()
 
 
@@ -67,6 +77,15 @@ class TestLocalDiskStorageMoveToFinal:
         assert final_path == str(expected)
         assert expected.read_bytes() == b"content"
         assert not (tmp_path / "review" / "human_review" / "job-6_doc.pdf").exists()
+
+    async def test_rejects_a_subdirectory_that_escapes_the_root(self, tmp_path: Path) -> None:
+        storage = LocalDiskStorage(root=str(tmp_path))
+        await storage.save_staged("job-traversal", "doc.pdf", b"content")
+
+        with pytest.raises(ValueError, match="Refusing to move outside"):
+            await storage.move_to_final(
+                "job-traversal", "doc.pdf", "classified/../../../../escaped"
+            )
 
 
 class TestLocalDiskStorageFindCurrentPath:

@@ -3,7 +3,10 @@ from http import HTTPStatus
 import pytest
 from fastapi.testclient import TestClient
 
+from classiflow.api.routes.pipeline import endpoints as pipeline_endpoints
+from classiflow.ingesta.config import AllowedFormatsConfig
 from classiflow.ingesta.llm_provider import MockLlm
+from classiflow.settings import Settings
 
 pytestmark = pytest.mark.usefixtures("_jwt_secret")
 
@@ -143,6 +146,30 @@ class TestBulkIngestEndpoint:
         job_ids = response.json()["jobIds"]
         assert len(job_ids) == len(files)
         assert len(set(job_ids)) == len(files)  # no duplicate job_ids
+
+    def test_rejects_more_files_than_the_per_request_cap(
+        self, client: TestClient, auth_headers: dict[str, str]
+    ) -> None:
+        files = [
+            ("files", (f"f{i}.pdf", _MINIMAL_PDF, "application/pdf"))
+            for i in range(Settings.ingest_max_bulk_files + 1)
+        ]
+        response = client.post("/pipeline/ingest-bulk", files=files, headers=auth_headers)
+        assert response.status_code == HTTPStatus.REQUEST_ENTITY_TOO_LARGE
+
+
+class TestIngestSizeLimit:
+    def test_rejects_a_file_over_the_configured_size_limit(
+        self, client: TestClient, auth_headers: dict[str, str], monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        small_limit = AllowedFormatsConfig(
+            allowed_mime_types=["application/pdf"],
+            allowed_extensions=[".pdf"],
+            max_file_size_mb=0,  # 0 MB, any non-empty upload exceeds it
+        )
+        monkeypatch.setattr(pipeline_endpoints, "get_allowed_formats", lambda: small_limit)
+        response = client.post("/pipeline/ingest", files=_upload(), headers=auth_headers)
+        assert response.status_code == HTTPStatus.REQUEST_ENTITY_TOO_LARGE
 
 
 class TestDecisionEndpoint:

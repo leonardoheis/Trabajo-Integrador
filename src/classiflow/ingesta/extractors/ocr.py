@@ -30,12 +30,15 @@ class OCRExtractor(ExtractorBase):
     def extract(self, file_bytes: bytes, filename: str) -> str:
         try:
             return self._read_pages(file_bytes)
-        except pymupdf.FileDataError as exc:
+        except (pymupdf.FileDataError, pymupdf.mupdf.FzErrorLimit, ValueError) as exc:
             raise OcrError(filename, exc) from exc
 
     def _read_pages(self, file_bytes: bytes) -> str:
         lines: list[str] = []
         with pymupdf.open(stream=file_bytes, filetype="pdf") as doc:  # type: ignore[no-untyped-call]
+            if doc.page_count > Settings.ocr_max_pages:
+                msg = f"{doc.page_count} pages exceeds the {Settings.ocr_max_pages}-page OCR limit"
+                raise ValueError(msg)
             for page in doc:
                 # dpi= renders directly at the requested resolution — more exact than
                 # deriving a zoom Matrix from dpi/72 by hand.

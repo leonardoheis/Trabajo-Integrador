@@ -14,6 +14,10 @@ on:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    # classiflow.settings raises at import time (mypy/pytest collection included) unless
+    # JWT_SECRET_KEY is a real, non-default value -- CI has no .env, so it's set here.
+    env:
+      JWT_SECRET_KEY: ci-only-placeholder-secret-not-for-any-real-deployment-use
     steps:
       - uses: actions/checkout@v4
 
@@ -61,9 +65,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     # Job level, not step level: an `if:` expression can read env from the job, never
-    # from the step it guards.
+    # from the step it guards. JWT_SECRET_KEY: see the lint job's identical comment.
     env:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      JWT_SECRET_KEY: ci-only-placeholder-secret-not-for-any-real-deployment-use
     steps:
       # Full history: SonarQube needs it for blame data (see Task 3).
       - uses: actions/checkout@v4

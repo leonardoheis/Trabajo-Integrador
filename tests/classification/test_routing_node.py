@@ -217,6 +217,31 @@ class TestApplyHumanDecision:
                 ctx, "no-such-job", label="decretos", original_label=None
             )
 
+    async def test_second_decision_cannot_overwrite_original_label(self) -> None:
+        """Guards against the TOCTOU race where a caller computes original_label from
+        a stale record snapshot: the write-once check must run against the record's
+        own currently-loaded state, not whatever the caller passes in."""
+        repo = InMemoryClassificationRecordRepository()
+        node = RoutingNode(
+            audit=AuditService(InMemoryAuditRepository()),
+            broadcaster=EventBroadcaster(),
+            storage=_FakeStorage(),
+            classification_repo=repo,
+        )
+        ctx = JobContext(job_id=_JOB_ID, filename="doc.pdf")
+        await node.run(ctx, _routing_input(review_route="human_review", label="ordenanzas"))
+
+        await node.apply_human_decision(ctx, _JOB_ID, label="decretos", original_label="ordenanzas")
+        # Simulates a caller that computed original_label from a stale pre-fetch.
+        await node.apply_human_decision(
+            ctx, _JOB_ID, label="resoluciones", original_label="decretos"
+        )
+
+        record = await repo.find_by_job_id(_JOB_ID)
+        assert record is not None
+        assert record.original_label == "ordenanzas"
+        assert record.label == "resoluciones"
+
 
 class TestReopenForReview:
     async def test_returns_the_document_to_the_review_queue(self) -> None:

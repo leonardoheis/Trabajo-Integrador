@@ -28,14 +28,36 @@ from classiflow.api.routes.pipeline.schemas import (
 from classiflow.domain.repositories.document_steps import IDocumentStepsRepository
 from classiflow.domain.repositories.job import IJobRepository
 from classiflow.events.broadcaster import EventBroadcaster
+from classiflow.ingesta.config import get_allowed_formats
 from classiflow.injections.production import Container
 from classiflow.model_lifecycle.residency import build_default_residency
 from classiflow.services.audit.repository import IAuditRepository
 from classiflow.services.job.exceptions import JobNotFoundError
 from classiflow.services.job.service import JobService
 from classiflow.services.pipeline.service import PipelineService
+from classiflow.settings import Settings
 
 router = APIRouter(prefix="/pipeline", tags=["pipeline"], dependencies=[Depends(get_current_user)])
+
+
+async def _read_bounded(file: UploadFile) -> bytes:
+    # Streamed read that rejects oversized uploads before buffering the full body --
+    # the old post-buffering check in FileReceptionNode ran after the response was
+    # already sent, so it bounded nothing.
+    limit = get_allowed_formats().max_file_size_bytes
+    chunks: list[bytes] = []
+    total = 0
+    while chunk := await file.read(1024 * 1024):
+        total += len(chunk)
+        if total > limit:
+            limit_mb = limit // (1024 * 1024)
+            raise HTTPException(
+                status_code=HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+                detail=f"File exceeds maximum allowed size of {limit_mb} MB",
+            )
+        chunks.append(chunk)
+    return b"".join(chunks)
+
 
 # Separate router, same prefix, deliberately WITHOUT the router-level
 # Depends(get_current_user) gate above -- EventSource can't send an Authorization
@@ -57,7 +79,7 @@ async def ingest(
     pipeline: Annotated[PipelineService, Depends(get_pipeline_service)],
 ) -> IngestResponse:
     filename = file.filename or "unknown"
-    file_bytes = await file.read()
+    file_bytes = await _read_bounded(file)
     job_id = await pipeline.start(background_tasks, filename, file_bytes)
     return IngestResponse(job_id=job_id)
 
@@ -68,10 +90,16 @@ async def ingest_bulk(
     background_tasks: BackgroundTasks,
     pipeline: Annotated[PipelineService, Depends(get_pipeline_service)],
 ) -> BulkIngestResponse:
+    max_files = Settings.ingest_max_bulk_files
+    if len(files) > max_files:
+        raise HTTPException(
+            status_code=HTTPStatus.REQUEST_ENTITY_TOO_LARGE,
+            detail=f"Cannot ingest more than {max_files} files in one request",
+        )
     job_ids = []
     for file in files:
         filename = file.filename or "unknown"
-        file_bytes = await file.read()
+        file_bytes = await _read_bounded(file)
         job_ids.append(await pipeline.start(background_tasks, filename, file_bytes))
     return BulkIngestResponse(job_ids=job_ids)
 

@@ -69,7 +69,9 @@ class RoutingNode(BaseNode):
         record.label = label
         record.review_route = ReviewRoute.ACCEPT
         record.human_overridden = True
-        record.original_label = original_label
+        # Write-once, guarded on the record's own state -- mirrors machine_review_route.
+        if record.original_label is None:
+            record.original_label = original_label
         return await self._file_and_save(ctx, record, f"classified/{label}")
 
     async def reopen_for_review(self, ctx: JobContext, job_id: str) -> RoutingResult:

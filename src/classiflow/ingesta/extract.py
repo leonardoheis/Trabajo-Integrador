@@ -6,6 +6,7 @@ from loguru import logger
 from classiflow.ingesta.config_extraction import ExtractionConfig, get_extraction_config
 from classiflow.ingesta.domain import ExtractionResult
 from classiflow.ingesta.extractors import ExtractionError, ExtractorBase
+from classiflow.settings import Settings
 
 # Lives here, not in coordinator.py, so nodes/extraction_step.py (which needs it too)
 # doesn't have to import from coordinator.py -- coordinator.py already imports the
@@ -25,12 +26,14 @@ class TextExtractor:
         # is scanner-baked OCR junk on the last page).
         try:
             with pymupdf.open(stream=file_bytes, filetype="pdf") as doc:  # type: ignore[no-untyped-call]
+                if doc.page_count > Settings.ocr_max_pages:
+                    return False  # let OCRExtractor.extract reject it with a clear error
                 return any(
                     page.get_images()
                     and len(page.get_text().strip()) < self.config.ocr_page_min_chars
                     for page in doc
                 )
-        except pymupdf.FileDataError:
+        except (pymupdf.FileDataError, pymupdf.mupdf.FzErrorLimit):
             return False  # not a PDF -- the total-char-count rule alone applies
 
     def __call__(self, file_bytes: bytes, filename: str) -> ExtractionResult:
