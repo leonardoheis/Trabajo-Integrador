@@ -1,0 +1,164 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "How to Run Classiflow Locally",
+    "quality_profile": "showcase",
+    "output": ".archify/workflow-run-classiflow-20261204-005925/run-classiflow.html",
+    "repository": {
+      "url": "https://github.com/leonardoheis/Trabajo-Integrador.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "ce2b28e6250c9bf6e27431f767197436851cafbf"
+    }
+  },
+  "lanes": [
+    { "id": "setup", "label": "One-time setup" },
+    { "id": "backend", "label": "Backend terminal" },
+    { "id": "frontend", "label": "Frontend terminal" },
+    { "id": "verify", "label": "Verification" }
+  ],
+  "phases": [
+    { "id": "prepare", "label": "Prepare", "fromCol": 0, "toCol": 1 },
+    { "id": "run", "label": "Run", "fromCol": 2, "toCol": 3, "variant": "emphasis" },
+    { "id": "use", "label": "Use + verify", "fromCol": 4, "toCol": 5, "variant": "dashed" }
+  ],
+  "mainPath": ["envfile", "uvsync", "serveapi", "fastapi", "serveui", "browser"],
+  "nodes": [
+    {
+      "id": "envfile",
+      "lane": "setup",
+      "col": 0,
+      "type": "security",
+      "label": ".env file",
+      "sublabel": "copy .env.example",
+      "tag": "JWT_SECRET_KEY required",
+      "width": 150,
+      "sources": [
+        { "path": ".env.example", "line": 9, "end_line": 11, "label": "JWT secret" },
+        { "path": "src/classiflow/settings.py", "line": 35, "end_line": 44, "label": "fail-fast validator" }
+      ]
+    },
+    {
+      "id": "uvsync",
+      "lane": "setup",
+      "col": 1,
+      "type": "backend",
+      "label": "uv sync --dev",
+      "sublabel": "deps into .venv",
+      "width": 150,
+      "sources": [
+        { "path": "CLAUDE.md", "line": 87, "label": "install command" }
+      ]
+    },
+    {
+      "id": "serveapi",
+      "lane": "backend",
+      "col": 2,
+      "type": "backend",
+      "label": "uv run poe serve-api",
+      "sublabel": "uvicorn factory",
+      "width": 160,
+      "sources": [
+        { "path": "pyproject.toml", "line": 439, "label": "serve-api task" }
+      ]
+    },
+    {
+      "id": "fastapi",
+      "lane": "backend",
+      "col": 3,
+      "type": "backend",
+      "label": "FastAPI app",
+      "sublabel": "127.0.0.1:8000",
+      "width": 150,
+      "sources": [
+        { "path": "pyproject.toml", "line": 439, "label": "port 8000" }
+      ]
+    },
+    {
+      "id": "sqlite",
+      "lane": "setup",
+      "col": 3,
+      "type": "database",
+      "label": "SQLite DB",
+      "sublabel": "data/classiflow.db",
+      "width": 150,
+      "sources": [
+        { "path": "src/classiflow/settings.py", "line": 29, "label": "DATABASE_URL default" }
+      ]
+    },
+    {
+      "id": "serveui",
+      "lane": "frontend",
+      "col": 4,
+      "type": "frontend",
+      "label": "uv run poe serve-ui",
+      "sublabel": "npm run dev (Vite)",
+      "width": 160,
+      "sources": [
+        { "path": "pyproject.toml", "line": 440, "label": "serve-ui task" },
+        { "path": "src/classiflow/frontend/package.json", "line": 7, "label": "vite dev script" },
+        { "path": "src/classiflow/frontend/vite.config.ts", "line": 26, "end_line": 36, "label": "proxy to :8000" }
+      ]
+    },
+    {
+      "id": "browser",
+      "lane": "frontend",
+      "col": 5,
+      "type": "external",
+      "label": "Browser",
+      "sublabel": "localhost:5173",
+      "width": 150,
+      "sources": [
+        { "path": ".env.example", "line": 55, "label": "Vite default port" }
+      ]
+    },
+    {
+      "id": "poecheck",
+      "lane": "verify",
+      "col": 5,
+      "type": "security",
+      "label": "uv run poe check",
+      "sublabel": "lint + mypy + tests",
+      "width": 160,
+      "sources": [
+        { "path": "pyproject.toml", "line": 428, "label": "check task" }
+      ]
+    }
+  ],
+  "edges": [
+    { "id": "env-to-sync", "from": "envfile", "to": "uvsync", "label": "then", "variant": "default", "role": "main" },
+    { "id": "sync-to-serveapi", "from": "uvsync", "to": "serveapi", "label": "start API", "variant": "emphasis", "role": "main" },
+    { "id": "serveapi-to-fastapi", "from": "serveapi", "to": "fastapi", "label": "boots", "variant": "default", "role": "main" },
+    { "id": "fastapi-reads-sqlite", "from": "fastapi", "to": "sqlite", "label": "reads/writes", "variant": "dashed", "role": "branch" },
+    { "id": "fastapi-to-serveui", "from": "fastapi", "to": "serveui", "label": "then start UI", "variant": "emphasis", "role": "main" },
+    { "id": "serveui-to-browser", "from": "serveui", "to": "browser", "label": "open", "variant": "default", "role": "main" },
+    { "id": "browser-proxies-api", "from": "browser", "to": "fastapi", "label": "Vite proxy /auth /pipeline ...", "variant": "dashed", "role": "return" },
+    { "id": "browser-to-check", "from": "browser", "to": "poecheck", "label": "before commit", "variant": "security", "role": "branch" }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Required config",
+      "items": [
+        "App refuses to start if JWT_SECRET_KEY is empty or the public placeholder",
+        "Google OAuth needs GOOGLE_CLIENT_ID/SECRET for sign-in"
+      ]
+    },
+    {
+      "dot": "cyan",
+      "title": "Two terminals",
+      "items": [
+        "Backend: uv run poe serve-api (port 8000)",
+        "Frontend: uv run poe serve-ui (port 5173, proxies API calls)"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Local models",
+      "items": [
+        "GGUF LLMs and BERT weights must exist under models/ before classification runs"
+      ]
+    }
+  ]
+}

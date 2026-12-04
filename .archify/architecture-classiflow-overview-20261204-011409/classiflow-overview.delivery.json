@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "89608551-b90d-4c09-bd01-a9bd1b3233a3",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "C:\\Users\\leona\\source\\repos\\Trabajo-Integrador\\.archify\\architecture-classiflow-overview-20261204-011409\\candidate.json",
+  "output": "C:\\Users\\leona\\source\\repos\\Trabajo-Integrador\\.archify\\architecture-classiflow-overview-20261204-011409\\classiflow-overview.html",
+  "specification": {
+    "sha256": "a570b149bfcaffe763336c7e53e5d9125d1f5d958b7842b4c75bac4d0eab0e16",
+    "bytes": 14205
+  },
+  "artifact": {
+    "sha256": "0f60d294c3c314b50af382853cfc99b9264e200c56e442aa3161e87ab786a717",
+    "bytes": 790441
+  }
+}

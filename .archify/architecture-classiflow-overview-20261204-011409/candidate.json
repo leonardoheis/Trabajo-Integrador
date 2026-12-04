@@ -1,0 +1,634 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Classiflow: How the System Works",
+    "output": ".archify/architecture-classiflow-overview-20261204-011409/classiflow-overview.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/leonardoheis/Trabajo-Integrador.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "ce2b28e6250c9bf6e27431f767197436851cafbf"
+    }
+  },
+  "components": [
+    {
+      "id": "google",
+      "type": "external",
+      "label": "Google OAuth",
+      "sublabel": "allow-listed emails",
+      "pos": [
+        500,
+        40
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/services/auth/oauth.py",
+          "line": 63,
+          "end_line": 82,
+          "label": "code exchange + allow-list"
+        }
+      ]
+    },
+    {
+      "id": "users",
+      "type": "external",
+      "label": "Users",
+      "sublabel": "municipal staff",
+      "pos": [
+        40,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/frontend/src/router.tsx",
+          "line": 17,
+          "end_line": 35,
+          "label": "app routes"
+        }
+      ]
+    },
+    {
+      "id": "spa",
+      "type": "frontend",
+      "label": "Web UI",
+      "sublabel": "React 19 + Vite",
+      "pos": [
+        260,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/frontend/src/router.tsx",
+          "line": 17,
+          "end_line": 35,
+          "label": "pages"
+        },
+        {
+          "path": "src/classiflow/frontend/vite.config.ts",
+          "line": 26,
+          "end_line": 36,
+          "label": "API proxy"
+        }
+      ]
+    },
+    {
+      "id": "api",
+      "type": "backend",
+      "label": "FastAPI API",
+      "sublabel": "FastAPI :8000 · JWT",
+      "tag": "JWT bearer",
+      "pos": [
+        500,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/api/app.py",
+          "line": 60,
+          "end_line": 90,
+          "label": "create_app"
+        },
+        {
+          "path": "src/classiflow/api/dependencies.py",
+          "line": 89,
+          "end_line": 116,
+          "label": "auth dependencies"
+        }
+      ]
+    },
+    {
+      "id": "chat",
+      "type": "backend",
+      "label": "RAG Chat",
+      "sublabel": "retrieve + LLM answer",
+      "pos": [
+        760,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/knowledge/chat/service.py",
+          "line": 16,
+          "end_line": 55,
+          "label": "ChatService"
+        },
+        {
+          "path": "src/classiflow/api/routes/knowledge/endpoints.py",
+          "line": 69,
+          "end_line": 79,
+          "label": "POST /knowledge/chat"
+        }
+      ]
+    },
+    {
+      "id": "chroma",
+      "type": "database",
+      "label": "ChromaDB",
+      "sublabel": "vector store",
+      "pos": [
+        1020,
+        200
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/knowledge/vectordb/chroma_store.py",
+          "line": 22,
+          "end_line": 70,
+          "label": "ChromaVectorStore"
+        }
+      ]
+    },
+    {
+      "id": "indexer",
+      "type": "backend",
+      "label": "KB Indexer",
+      "sublabel": "chunk + embed",
+      "tag": "accepted only",
+      "pos": [
+        1020,
+        40
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/services/pipeline/service.py",
+          "line": 310,
+          "end_line": 330,
+          "label": "index_enriched_record"
+        },
+        {
+          "path": "src/classiflow/api/routes/knowledge/endpoints.py",
+          "line": 158,
+          "end_line": 182,
+          "label": "index endpoint"
+        },
+        {
+          "path": "src/classiflow/database/repositories/enriched_record.py",
+          "line": 22,
+          "end_line": 35,
+          "label": "accepted-only join"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "SQL Database",
+      "sublabel": "SQLite · SQLAlchemy",
+      "pos": [
+        260,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/settings.py",
+          "line": 29,
+          "label": "DATABASE_URL"
+        },
+        {
+          "path": "src/classiflow/database/base.py",
+          "line": 40,
+          "end_line": 62,
+          "label": "engine + session"
+        }
+      ]
+    },
+    {
+      "id": "pipeline",
+      "type": "backend",
+      "label": "Pipeline Service",
+      "sublabel": "background job",
+      "pos": [
+        500,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/services/pipeline/service.py",
+          "line": 119,
+          "end_line": 186,
+          "label": "start + _run"
+        }
+      ]
+    },
+    {
+      "id": "ingest",
+      "type": "backend",
+      "label": "Ingestion Graph",
+      "sublabel": "validate · extract · dedup",
+      "pos": [
+        760,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/ingesta/coordinator.py",
+          "line": 87,
+          "end_line": 160,
+          "label": "nodes 1-4 + extract"
+        }
+      ]
+    },
+    {
+      "id": "enrich",
+      "type": "backend",
+      "label": "Enrichment Graph",
+      "sublabel": "clean + entities",
+      "pos": [
+        1020,
+        380
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/enrichment/coordinator.py",
+          "line": 20,
+          "end_line": 53,
+          "label": "clean → extract → enrich"
+        },
+        {
+          "path": "src/classiflow/services/pipeline/service.py",
+          "line": 175,
+          "end_line": 185,
+          "label": "only if accepted"
+        }
+      ]
+    },
+    {
+      "id": "judge",
+      "type": "security",
+      "label": "LLM Judge",
+      "sublabel": "Gemma · second look",
+      "pos": [
+        500,
+        560
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/classification/coordinator.py",
+          "line": 33,
+          "end_line": 41,
+          "label": "judge → route"
+        }
+      ]
+    },
+    {
+      "id": "gate",
+      "type": "security",
+      "label": "Confidence Gate",
+      "sublabel": "confidence threshold",
+      "pos": [
+        760,
+        560
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/classification/nodes/confidence_gate.py",
+          "line": 85,
+          "end_line": 103,
+          "label": "decide"
+        }
+      ]
+    },
+    {
+      "id": "classify",
+      "type": "backend",
+      "label": "Classification",
+      "sublabel": "LLM + BERT + smells",
+      "pos": [
+        1020,
+        560
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/classification/coordinator.py",
+          "line": 188,
+          "end_line": 207,
+          "label": "graph wiring"
+        }
+      ]
+    },
+    {
+      "id": "models",
+      "type": "cloud",
+      "label": "Local Models",
+      "sublabel": "llama.cpp GGUF + BERT",
+      "pos": [
+        1020,
+        740
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/ingesta/llm_provider.py",
+          "line": 97,
+          "end_line": 120,
+          "label": "get_llm_langchain"
+        },
+        {
+          "path": "src/classiflow/knowledge/llm/llama.py",
+          "line": 85,
+          "end_line": 100,
+          "label": "chat LLM"
+        }
+      ]
+    },
+    {
+      "id": "routing",
+      "type": "backend",
+      "label": "Routing",
+      "sublabel": "file + save record",
+      "pos": [
+        760,
+        740
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/classification/nodes/routing.py",
+          "line": 32,
+          "end_line": 58,
+          "label": "RoutingNode.run"
+        }
+      ]
+    },
+    {
+      "id": "storage",
+      "type": "database",
+      "label": "Document Storage",
+      "sublabel": "storage/documents/",
+      "pos": [
+        1020,
+        900
+      ],
+      "size": [
+        150,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/storage/document_storage.py",
+          "line": 20,
+          "end_line": 47,
+          "label": "LocalDiskStorage"
+        }
+      ]
+    },
+    {
+      "id": "decision",
+      "type": "security",
+      "label": "Human Review",
+      "sublabel": "/classification/{id}/decision",
+      "pos": [
+        745,
+        900
+      ],
+      "size": [
+        180,
+        64
+      ],
+      "sources": [
+        {
+          "path": "src/classiflow/api/routes/classification/endpoints.py",
+          "line": 60,
+          "end_line": 104,
+          "label": "decision endpoint"
+        },
+        {
+          "path": "src/classiflow/classification/nodes/routing.py",
+          "line": 60,
+          "end_line": 75,
+          "label": "apply_human_decision"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "id": "users-to-spa",
+      "from": "users",
+      "to": "spa",
+      "label": "HTTPS",
+      "variant": "emphasis"
+    },
+    {
+      "id": "spa-to-api",
+      "from": "spa",
+      "to": "api",
+      "label": "REST + SSE",
+      "variant": "emphasis"
+    },
+    {
+      "id": "api-to-google",
+      "from": "api",
+      "to": "google",
+      "label": "OAuth code",
+      "variant": "security"
+    },
+    {
+      "id": "api-to-chat",
+      "from": "api",
+      "to": "chat",
+      "label": "RAG chat"
+    },
+    {
+      "id": "api-to-indexer",
+      "from": "api",
+      "to": "indexer",
+      "label": "index accepted",
+      "variant": "dashed",
+      "fromSide": "right",
+      "toSide": "left"
+    },
+    {
+      "id": "chat-to-chroma",
+      "from": "chat",
+      "to": "chroma",
+      "label": "retrieve"
+    },
+    {
+      "id": "indexer-to-chroma",
+      "from": "indexer",
+      "to": "chroma",
+      "label": "upsert chunks"
+    },
+    {
+      "id": "api-to-pipeline",
+      "from": "api",
+      "to": "pipeline",
+      "label": "upload",
+      "variant": "emphasis"
+    },
+    {
+      "id": "pipeline-to-db",
+      "from": "pipeline",
+      "to": "db",
+      "label": "persist"
+    },
+    {
+      "id": "pipeline-to-ingest",
+      "from": "pipeline",
+      "to": "ingest",
+      "label": "run job",
+      "variant": "emphasis"
+    },
+    {
+      "id": "ingest-to-enrich",
+      "from": "ingest",
+      "to": "enrich",
+      "label": "accepted",
+      "variant": "emphasis"
+    },
+    {
+      "id": "enrich-to-classify",
+      "from": "enrich",
+      "to": "classify",
+      "variant": "emphasis"
+    },
+    {
+      "id": "classify-to-models",
+      "from": "classify",
+      "to": "models",
+      "label": "inference"
+    },
+    {
+      "id": "classify-to-gate",
+      "from": "classify",
+      "to": "gate",
+      "label": "scores",
+      "variant": "emphasis"
+    },
+    {
+      "id": "gate-to-judge",
+      "from": "gate",
+      "to": "judge",
+      "label": "escalate",
+      "variant": "security"
+    },
+    {
+      "id": "gate-to-routing",
+      "from": "gate",
+      "to": "routing",
+      "label": "ACCEPT",
+      "variant": "emphasis"
+    },
+    {
+      "id": "judge-to-routing",
+      "from": "judge",
+      "to": "routing",
+      "label": "verdict",
+      "variant": "security"
+    },
+    {
+      "id": "routing-to-storage",
+      "from": "routing",
+      "to": "storage",
+      "label": "move file"
+    },
+    {
+      "id": "decision-to-routing",
+      "from": "decision",
+      "to": "routing",
+      "label": "re-file",
+      "variant": "security"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Ingestion",
+      "items": [
+        "Size check, format/legitimacy checks (local LLM), text extraction (MarkItDown / OCR), duplicate control",
+        "Only documents the ingestion graph accepts continue to enrichment and classification"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Review routing",
+      "items": [
+        "High confidence → ACCEPT, filed under classified/<label>",
+        "Low confidence → LLM judge decides ACCEPT or human review",
+        "Disagreement, foreign municipality or 'otro' → always human review",
+        "A reviewer's decision re-files the document under the chosen label"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Knowledge base",
+      "items": [
+        "Only accepted documents are indexed, on request via /knowledge endpoints (not automatic)",
+        "Chat retrieves top-k chunks from Chroma and answers with the local LLM; per-user memory"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Auth & progress",
+      "items": [
+        "Google sign-in, then allow-list check, then app-issued JWT; admins manage users and audit",
+        "Live job progress streams to the UI over SSE"
+      ]
+    }
+  ]
+}

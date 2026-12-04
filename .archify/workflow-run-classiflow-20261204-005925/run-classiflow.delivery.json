@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "74cf0aff-d85f-41ea-a0dc-14da9fa8a69c",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "C:\\Users\\leona\\source\\repos\\Trabajo-Integrador\\.archify\\workflow-run-classiflow-20261204-005925\\candidate.json",
+  "output": "C:\\Users\\leona\\source\\repos\\Trabajo-Integrador\\.archify\\workflow-run-classiflow-20261204-005925\\run-classiflow.html",
+  "specification": {
+    "sha256": "bdba7ea846cef472bf24c2e431c6e928237641caea5201e5b73bd981c7ddd615",
+    "bytes": 5537
+  },
+  "artifact": {
+    "sha256": "29c00b0614a13655c479273936a45457c252ae3b55a3f97eb80352f7fad40d8d",
+    "bytes": 761781
+  }
+}
